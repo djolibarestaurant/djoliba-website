@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Edit the Djoliba menu board</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/tv/board.css"></head><body>
+<div id="frame"><div id="stage">
+ <div id="top"><img src="/tv/img/logo.png" alt="Djoliba, authentic Guinean cuisine"><div id="tabs"></div><div id="halal">100% Halal</div></div>
+ <div id="flag"></div><div id="pages"></div><div id="note"></div>
+</div></div>
+<div id="panel">
+ <h1>Edit the menu board</h1>
+ <form id="login" hidden><label class="f" for="pw">Password<input id="pw" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+ <p id="why" role="status"></p>
+ <div id="tools" hidden>
+ <p>Change a price or tap Sold out. The <a href="/tv">TV page</a> follows within a minute.</p>
+ <div id="state" role="status"></div>
+ <div class="bar"><button id="next">Next page</button></div>
+ <label class="f" for="msg">Message across the bottom (leave empty for none)<input id="msg" maxlength="80"></label>
+ <label class="f" for="secs">Seconds per page<input id="secs" type="number" min="5" max="60" inputmode="numeric"></label>
+ <div id="list"></div></div>
+</div><script src="/tv/board.js"></script></body></html>
