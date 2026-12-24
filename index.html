@@ -805,7 +805,7 @@
     </div>
   </div>
   <div class="footer-bottom">
-    <p onclick="secretAdminTrigger()" style="cursor:default">© 2025 DJOLIBA Restaurant · 6735 Elmwood Ave, Philadelphia, PA 19142 · <a href="tel:2154920979">(215) 492-0979</a></p>
+    <p>© 2025 DJOLIBA Restaurant · 6735 Elmwood Ave, Philadelphia, PA 19142 · <a href="tel:2154920979">(215) 492-0979</a></p>
     <div class="social-links">
       <a href="https://www.instagram.com/djolibarestaurantphilly/" target="_blank" class="social-link" title="Instagram">📸</a>
       <a href="https://www.tiktok.com/@djolibarestaurantphilly" target="_blank" class="social-link" title="TikTok">📱</a>
@@ -854,45 +854,6 @@ async function fetchMenuFromSupabase() {
   } catch(err) {
     console.error('Supabase error:', err);
     return localMenuItems; // fallback to local
-  }
-}
-
-async function saveMenuToSupabase(items) {
-  try {
-    // Delete all existing items
-    await fetch(`${SUPABASE_URL}/rest/v1/menu_items?id=gte.0`, {
-      method: 'DELETE',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-      }
-    });
-    // Insert updated items
-    const payload = items.map(item => ({
-      name: item.name,
-      price: item.price,
-      description: item.desc,
-      category: item.category,
-      image_url: item.img,
-      tag: item.tag,
-      tag_class: item.tagClass
-    }));
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_items`, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify(payload)
-    });
-    return res.ok;
-  } catch(err) {
-    console.error('Save error:', err);
-    return false;
   }
 }
 
@@ -1261,244 +1222,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// ─── ADMIN PANEL ───────────────────────────────────────
-const ADMIN_PASSWORD = 'Djene@804$!!!';
-
-function openAdminLogin() {
-  document.getElementById('adminLoginModal').classList.add('show');
-}
-
-function adminLogin() {
-  const pw = document.getElementById('adminPwInput').value;
-  if (pw === ADMIN_PASSWORD) {
-    document.getElementById('adminLoginModal').classList.remove('show');
-    document.getElementById('adminPwInput').value = '';
-    document.getElementById('adminLoginError').style.display = 'none';
-    openAdminPanel();
-  } else {
-    document.getElementById('adminLoginError').style.display = 'block';
-  }
-}
-
-function openAdminPanel() {
-  renderAdminItems();
-  document.getElementById('adminPanel').classList.add('show');
-}
-
-function closeAdmin() {
-  document.getElementById('adminPanel').classList.remove('show');
-}
-
-function renderAdminItems() {
-  const container = document.getElementById('adminItemsList');
-  container.innerHTML = menuItems.map((item, idx) => `
-    <div class="admin-item-row" id="adminRow${idx}">
-      <div class="admin-item-preview">
-        <img src="${item.img}" alt="${item.name}" onerror="this.src='https://via.placeholder.com/80x80/2A1A0A/F0A500?text=IMG'">
-        <span class="admin-cat-badge">${item.category}</span>
-      </div>
-      <div class="admin-item-fields">
-        <div class="admin-field-row">
-          <div class="admin-field" style="flex:2">
-            <label>Dish Name</label>
-            <input type="text" value="${item.name}" onchange="menuItems[${idx}].name=this.value" placeholder="Dish name">
-          </div>
-          <div class="admin-field admin-field-sm">
-            <label>Price ($)</label>
-            <input type="number" value="${item.price}" step="0.01" min="0" onchange="menuItems[${idx}].price=parseFloat(this.value)" placeholder="0.00">
-          </div>
-          <div class="admin-field admin-field-sm">
-            <label>Category</label>
-            <select onchange="menuItems[${idx}].category=this.value">
-              <option value="special" ${item.category==='special'?'selected':''}>Special</option>
-              <option value="grill" ${item.category==='grill'?'selected':''}>From the Grill</option>
-              <option value="fryer" ${item.category==='fryer'?'selected':''}>From the Fryer</option>
-              <option value="sauces" ${item.category==='sauces'?'selected':''}>Sauces</option>
-              <option value="stew" ${item.category==='stew'?'selected':''}>Stews</option>
-              <option value="drinks" ${item.category==='drinks'?'selected':''}>Drinks</option>
-            </select>
-          </div>
-        </div>
-        <div class="admin-field-row">
-          <div class="admin-field" style="flex:1">
-            <label>Description</label>
-            <input type="text" value="${item.desc}" onchange="menuItems[${idx}].desc=this.value" placeholder="Dish description">
-          </div>
-        </div>
-        <div class="admin-field-row">
-          <div class="admin-field" style="flex:1">
-            <label>Image URL <span style="color:#A89070;font-weight:400;text-transform:none;letter-spacing:0">(paste any web or Instagram image link)</span></label>
-            <div style="display:flex;gap:8px;align-items:center">
-              <input type="text" id="imgInput${idx}" value="${item.img}" placeholder="https://..." style="flex:1">
-              <button class="admin-img-btn" onclick="applyImage(${idx})">Apply</button>
-            </div>
-          </div>
-        </div>
-        <div class="admin-field-row">
-          <div class="admin-field admin-field-sm">
-            <label>Badge Label</label>
-            <input type="text" value="${item.tag}" onchange="menuItems[${idx}].tag=this.value" placeholder="e.g. Popular">
-          </div>
-          <div class="admin-field admin-field-sm">
-            <label>Badge Color</label>
-            <select onchange="menuItems[${idx}].tagClass=this.value">
-              <option value="" ${item.tagClass===''?'selected':''}>Red (default)</option>
-              <option value="halal" ${item.tagClass==='halal'?'selected':''}>Green (Halal)</option>
-              <option value="special" ${item.tagClass==='special'?'selected':''}>Gold (Special)</option>
-            </select>
-          </div>
-          <div class="admin-field admin-field-sm" style="justify-content:flex-end">
-            <label>&nbsp;</label>
-            <button class="admin-delete-btn" onclick="deleteItem(${idx})">🗑 Remove</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `).join('');
-}
-
-function applyImage(idx) {
-  const url = document.getElementById('imgInput'+idx).value.trim();
-  if (url) {
-    menuItems[idx].img = url;
-    const row = document.getElementById('adminRow'+idx);
-    if (row) row.querySelector('img').src = url;
-    showAdminToast('✅ Image updated for ' + menuItems[idx].name);
-  }
-}
-
-function deleteItem(idx) {
-  if (confirm('Remove "' + menuItems[idx].name + '" from the menu?')) {
-    menuItems.splice(idx, 1);
-    renderAdminItems();
-    showAdminToast('🗑 Item removed');
-  }
-}
-
-function addNewItem() {
-  menuItems.push({
-    id: Date.now(),
-    name: 'New Dish',
-    category: 'grill',
-    price: 0.00,
-    desc: 'Enter a description for this dish.',
-    tag: 'New',
-    tagClass: '',
-    img: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&auto=format&fit=crop'
-  });
-  renderAdminItems();
-  setTimeout(() => document.getElementById('adminItemsList').lastElementChild.scrollIntoView({behavior:'smooth'}), 100);
-  showAdminToast('✅ New item added — fill in the details!');
-}
-
-async function saveAndApply() {
-  showAdminToast('💾 Saving to database...');
-  const saved = await saveMenuToSupabase(menuItems);
-  if (saved) {
-    renderMenu();
-    showAdminToast('✅ Menu saved & updated!');
-    setTimeout(() => closeAdmin(), 1400);
-  } else {
-    // Try to enable RLS policy
-    showAdminToast('⚠️ Saved locally. Check Supabase RLS policy.');
-    renderMenu();
-    setTimeout(() => closeAdmin(), 2000);
-  }
-}
-
-function showAdminToast(msg) {
-  const t = document.getElementById('adminToast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
 </script>
-
-<!-- ADMIN TRIGGER - hidden, triple click on footer copyright -->
-<script>
-let clickCount = 0;
-let clickTimer = null;
-function secretAdminTrigger() {
-  clickCount++;
-  if (clickTimer) clearTimeout(clickTimer);
-  clickTimer = setTimeout(() => { clickCount = 0; }, 1000);
-  if (clickCount >= 3) {
-    clickCount = 0;
-    openAdminLogin();
-  }
-}
-</script>
-
-<!-- ADMIN LOGIN MODAL -->
-<div class="modal-overlay" id="adminLoginModal">
-  <div class="modal-box" style="max-width:360px">
-    <div class="modal-icon">🔐</div>
-    <h3 style="margin-bottom:1.2rem">Admin Login</h3>
-    <input type="password" id="adminPwInput" placeholder="Enter password"
-      onkeydown="if(event.key==='Enter')adminLogin()"
-      style="width:100%;background:#1C1208;border:1px solid rgba(255,255,255,0.15);color:#1A3D2B;padding:0.85rem 1rem;border-radius:6px;font-size:1rem;font-family:Outfit,sans-serif;outline:none;margin-bottom:0.6rem;box-sizing:border-box">
-    <p id="adminLoginError" style="display:none;color:#ff6b6b;font-size:0.8rem;margin-bottom:0.8rem">❌ Incorrect password. Try again.</p>
-    <div style="display:flex;gap:0.8rem;margin-top:0.5rem">
-      <button class="modal-close" style="flex:1;background:rgba(255,255,255,0.08);color:#3D6B52"
-        onclick="document.getElementById('adminLoginModal').classList.remove('show');document.getElementById('adminPwInput').value='';document.getElementById('adminLoginError').style.display='none'">Cancel</button>
-      <button class="modal-close" style="flex:1" onclick="adminLogin()">Login →</button>
-    </div>
-  </div>
-</div>
-
-<!-- ADMIN PANEL -->
-<div id="adminPanel" class="admin-overlay">
-  <div class="admin-container">
-    <div class="admin-header">
-      <div>
-        <h2>🍽️ DJOLIBA Menu Manager</h2>
-        <p>Update dish names, prices, images & categories. Click "Save & Apply" when done.</p>
-      </div>
-      <div style="display:flex;gap:0.8rem;align-items:center;flex-wrap:wrap">
-        <button class="admin-add-btn" onclick="addNewItem()">+ Add New Dish</button>
-        <button class="admin-save-btn" onclick="saveAndApply()">✅ Save & Apply</button>
-        <button class="admin-close-btn" onclick="closeAdmin()">✕ Close</button>
-      </div>
-    </div>
-    <div id="adminItemsList" class="admin-items-list"></div>
-  </div>
-  <div id="adminToast" class="admin-toast"></div>
-</div>
 
 <style>
-.admin-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.96);z-index:99999;overflow-y:auto}
-.admin-overlay.show{display:block}
-.admin-container{max-width:980px;margin:0 auto;padding:2rem 1.5rem 5rem}
-.admin-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid rgba(240,165,0,0.2);flex-wrap:wrap}
-.admin-header h2{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:0.1em;color:var(--gold);margin-bottom:0.3rem}
-.admin-header p{font-size:0.85rem;color:#3D6B52}
-.admin-save-btn{background:var(--gold);color:var(--dark);border:none;padding:0.7rem 1.4rem;border-radius:6px;font-weight:700;font-size:0.85rem;cursor:pointer;font-family:'Outfit',sans-serif;transition:all 0.2s}
-.admin-save-btn:hover{background:var(--gold-light)}
-.admin-add-btn{background:var(--green);color:#1A3D2B;border:none;padding:0.7rem 1.4rem;border-radius:6px;font-weight:700;font-size:0.85rem;cursor:pointer;font-family:'Outfit',sans-serif;transition:all 0.2s}
-.admin-add-btn:hover{background:var(--green-light)}
-.admin-close-btn{background:transparent;color:#3D6B52;border:1px solid rgba(255,255,255,0.15);padding:0.7rem 1.2rem;border-radius:6px;font-size:0.85rem;cursor:pointer;font-family:'Outfit',sans-serif;transition:all 0.2s}
-.admin-close-btn:hover{border-color:var(--red);color:var(--red)}
-.admin-items-list{display:flex;flex-direction:column;gap:1rem}
-.admin-item-row{background:var(--dark-warm);border:1px solid rgba(240,165,0,0.1);border-radius:10px;padding:1.2rem;display:flex;gap:1.2rem;align-items:flex-start;transition:border-color 0.2s}
-.admin-item-row:hover{border-color:rgba(240,165,0,0.25)}
-.admin-item-preview{flex-shrink:0;text-align:center}
-.admin-item-preview img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid rgba(240,165,0,0.15);display:block}
-.admin-cat-badge{display:block;text-align:center;font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--gold);margin-top:5px;background:rgba(240,165,0,0.1);border-radius:3px;padding:2px 4px}
-.admin-item-fields{flex:1;min-width:0}
-.admin-field-row{display:flex;gap:0.8rem;margin-bottom:0.7rem;flex-wrap:wrap}
-.admin-field{display:flex;flex-direction:column;gap:4px;min-width:120px}
-.admin-field-sm{min-width:100px;max-width:160px}
-.admin-field label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#3D6B52}
-.admin-field input,.admin-field select{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#1A3D2B;padding:0.5rem 0.7rem;border-radius:5px;font-size:0.85rem;font-family:'Outfit',sans-serif;outline:none;transition:border-color 0.2s;width:100%;box-sizing:border-box}
-.admin-field input:focus,.admin-field select:focus{border-color:var(--gold)}
-.admin-field select option{background:var(--dark-warm)}
-.admin-img-btn{background:var(--gold);color:var(--dark);border:none;padding:0.5rem 1rem;border-radius:5px;font-weight:700;font-size:0.8rem;cursor:pointer;white-space:nowrap;font-family:'Outfit',sans-serif;transition:all 0.2s;flex-shrink:0}
-.admin-img-btn:hover{background:var(--gold-light)}
-.admin-delete-btn{background:rgba(197,25,45,0.15);border:1px solid rgba(197,25,45,0.3);color:#ff6b6b;padding:0.5rem 0.8rem;border-radius:5px;font-size:0.78rem;cursor:pointer;font-family:'Outfit',sans-serif;transition:all 0.2s;white-space:nowrap;width:100%}
-.admin-delete-btn:hover{background:var(--red);color:#1A3D2B;border-color:var(--red)}
-.admin-toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#1A3D2B;padding:0.8rem 1.8rem;border-radius:100px;font-size:0.9rem;font-weight:600;opacity:0;transition:all 0.3s;pointer-events:none;z-index:999999;white-space:nowrap}
-.admin-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
 /* Floating cart button - all screens */
 .mobile-cart-fab{
   display:flex;
@@ -1530,7 +1256,6 @@ function secretAdminTrigger() {
   display:flex;align-items:center;justify-content:center;
   font-weight:700;
 }
-@media(max-width:600px){.admin-item-row{flex-direction:column}.admin-item-preview img{width:100%;height:140px}.admin-field-sm{max-width:100%}}
 </style>
 </body>
 </html>
